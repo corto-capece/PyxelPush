@@ -69,6 +69,30 @@ def lancer_niveau(i):
 
 
 # Déplacements
+
+
+def deplacer(n, dx, dy):
+    x, y = n["joueur"]
+    case = (x + dx, y + dy)
+
+    if case in n["murs"]:
+        return
+
+    if case in n["caisses"]:
+        derriere = (x + 2 * dx, y + 2 * dy)
+        if derriere in n["murs"] or derriere in n["caisses"]:
+            return
+        n["caisses"].remove(case)
+        n["caisses"].add(derriere)
+
+    n["joueur"] = case
+    n["coups"] += 1
+
+
+def niveau_gagne(n):
+    return all(c in n["caisses"] for c in n["cibles"])
+
+
 # Update
 # Draw
 

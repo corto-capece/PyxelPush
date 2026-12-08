@@ -79,7 +79,7 @@ def deplacer(n, dx, dy):
         return
 
     if case in n["caisses"]:
-        derriere = (x + (2 * dx), y + (2 * dy))
+        derriere = (x + 2 * dx, y + 2 * dy)
         if derriere in n["murs"] or derriere in n["caisses"]:
             return
         n["caisses"].remove(case)

@@ -107,7 +107,12 @@ def update_jeu():
 
 
 def update_victoire():
-
+    attente = pyxel.frame_count - jeu["debut"]
+    if attente > ATTENTE or pyxel.btnp(pyxel.KEY_SPACE):
+        if jeu["index"] + 1 < len(FICHIERS):
+            lancer_niveau(jeu["index"] + 1)
+        else:
+            jeu["etat"] = "fin"
 
 
 def update():
@@ -124,4 +129,9 @@ def update():
 # Draw
 
 
+def draw():
+    pass
+
+
+pyxel.init(COLONNES * BLOC, LIGNES * BLOC + HUD, title="Pyxel Push")
 pyxel.run(update, draw)

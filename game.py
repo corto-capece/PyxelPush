@@ -79,7 +79,7 @@ def deplacer(n, dx, dy):
         return
 
     if case in n["caisses"]:
-        derriere = (x + 2 * dx, y + 2 * dy)
+        derriere = (x + (2 * dx), y + (2 * dy))
         if derriere in n["murs"] or derriere in n["caisses"]:
             return
         n["caisses"].remove(case)
@@ -94,6 +94,33 @@ def niveau_gagne(n):
 
 
 # Update
+
+
+def update_jeu():
+    for touche, (dx, dy) in DIRECTIONS.items():
+        if pyxel.btnp(touche):
+            deplacer(jeu["niveau"], dx, dy)
+
+    if niveau_gagne(jeu["niveau"]):
+        jeu["etat"] = "victoire"
+        jeu["debut"] = pyxel.frame_count
+
+
+def update_victoire():
+
+
+
+def update():
+    if jeu["etat"] == "fin":
+        return
+    if pyxel.btnp(pyxel.KEY_R):
+        lancer_niveau(jeu["index"])
+    elif jeu["etat"] == "jeu":
+        update_jeu()
+    elif jeu["etat"] == "victoire":
+        update_victoire()
+
+
 # Draw
 
 

@@ -2,21 +2,21 @@ import pyxel
 
 # Configuration
 
-BLOC = 16
-COLONNES = 10
-LIGNES = 8
+TILE = 16
+COLUMNS = 10
+LINES = 8
 HUD = 24
-ATTENTE = 90
+DELAY = 90
 
-FICHIERS = ["levels/level1.txt", "levels/level2.txt", "levels/level3.txt"]
+FILES = ["levels/level1.txt", "levels/level2.txt", "levels/level3.txt"]
 
-NOIR = 0
-MARRON = 4
-BLANC = 7
-JAUNE = 10
-VERT = 11
-BLEU = 12
-GRIS = 13
+BLACK = 0
+BROWN = 4
+WHITE = 7
+YELLOW = 10
+GREEN = 11
+BLUE = 12
+GREY = 13
 
 DIRECTIONS = {
     pyxel.KEY_UP: (0, -1),
@@ -25,113 +25,172 @@ DIRECTIONS = {
     pyxel.KEY_RIGHT: (1, 0),
 }
 
-# État du niveau
+# État du jeu
 
-jeu = {"etat": "jeu", "index": 0, "niveau": None, "debut": 0}
-
+game = {"state": "game", "level": None, "index": 0, "start": 0}
 
 # Chargement du niveau
 
 
-def charger_niveau(chemin):
-    murs = set()
-    cibles = set()
-    caisses = set()
-    joueur = None
+def load_level(file):
+    walls = set()
+    boxes = set()
+    targets = set()
+    player = None
 
-    with open(chemin, encoding="utf-8") as f:
-        lignes = f.read().splitlines()
+    with open(file, "r", encoding="utf-8") as f:
+        lines = f.read().splitlines()
 
-    for y, ligne in enumerate(lignes):
-        for x, c in enumerate(ligne):
-            if c == "#":
-                murs.add((x, y))
-            if c in ".*+":
-                cibles.add((x, y))
-            if c in "$*":
-                caisses.add((x, y))
-            if c in "@+":
-                joueur = (x, y)
+        for y, line in enumerate(lines):
+            for x, col in enumerate(line):
+                if col == "#":
+                    walls.add((x, y))
+                if col in "$*":
+                    boxes.add((x, y))
+                if col in ".*+":
+                    targets.add((x, y))
+                if col in "@+":
+                    player = (x, y)
 
     return {
-        "murs": murs,
-        "cibles": cibles,
-        "caisses": caisses,
-        "joueur": joueur,
-        "coups": 0,
+        "walls": walls,
+        "boxes": boxes,
+        "targets": targets,
+        "player": player,
+        "count": 0,
     }
 
 
-def lancer_niveau(i):
-    jeu["index"] = i
-    jeu["niveau"] = charger_niveau(FICHIERS[i])
-    jeu["etat"] = "jeu"
+def start_level(i):
+    game["index"] = i
+    game["level"] = load_level(FILES[i])
+    game["state"] = "game"
 
 
 # Déplacements
 
 
-def deplacer(n, dx, dy):
-    x, y = n["joueur"]
-    case = (x + dx, y + dy)
+def move(n, dx, dy):
+    x, y = n["player"]
+    tile = (x + dx, y + dy)
 
-    if case in n["murs"]:
+    if tile in n["walls"]:
         return
 
-    if case in n["caisses"]:
-        derriere = (x + (2 * dx), y + (2 * dy))
-        if derriere in n["murs"] or derriere in n["caisses"]:
+    if tile in n["boxes"]:
+        behind = ((x + (dx * 2)), (y + (dy * 2)))
+
+        if behind in n["walls"] or behind in n["boxes"]:
             return
-        n["caisses"].remove(case)
-        n["caisses"].add(derriere)
 
-    n["joueur"] = case
-    n["coups"] += 1
+        n["boxes"].remove(tile)
+        n["boxes"].add(behind)
+
+    n["player"] = tile
+    n["count"] += 1
 
 
-def niveau_gagne(n):
-    return all(c in n["caisses"] for c in n["cibles"])
+def level_win(n):
+    return all(target in n["boxes"] for target in n["targets"])
 
 
 # Update
 
 
-def update_jeu():
-    for touche, (dx, dy) in DIRECTIONS.items():
-        if pyxel.btnp(touche):
-            deplacer(jeu["niveau"], dx, dy)
-
-    if niveau_gagne(jeu["niveau"]):
-        jeu["etat"] = "victoire"
-        jeu["debut"] = pyxel.frame_count
-
-
-def update_victoire():
-    attente = pyxel.frame_count - jeu["debut"]
-    if attente > ATTENTE or pyxel.btnp(pyxel.KEY_SPACE):
-        if jeu["index"] + 1 < len(FICHIERS):
-            lancer_niveau(jeu["index"] + 1)
-        else:
-            jeu["etat"] = "fin"
-
-
 def update():
-    if jeu["etat"] == "fin":
+    if pyxel.btnp(pyxel.KEY_ESCAPE):
+        pyxel.quit()
+
+    if game["state"] == "end":
         return
+
     if pyxel.btnp(pyxel.KEY_R):
-        lancer_niveau(jeu["index"])
-    elif jeu["etat"] == "jeu":
-        update_jeu()
-    elif jeu["etat"] == "victoire":
-        update_victoire()
+        start_level(game["index"])
+
+    elif game["state"] == "game":
+        update_game()
+
+    elif game["state"] == "victory":
+        update_victory()
+
+
+def update_game():
+    for key, (dx, dy) in DIRECTIONS.items():
+        if pyxel.btnp(key):
+            move(game["level"], dx, dy)
+            break
+
+    if level_win(game["level"]):
+        game["state"] = "victory"
+        game["start"] = pyxel.frame_count
+
+
+def update_victory():
+    wait = pyxel.frame_count - (game["start"])
+
+    if wait > DELAY or pyxel.btnp(pyxel.KEY_SPACE):
+        if game["index"] + 1 < len(FILES):
+            start_level(game["index"] + 1)
+
+        else:
+            game["state"] = "end"
 
 
 # Draw
 
 
 def draw():
-    pass
+    pyxel.cls(BLACK)
+
+    if game["state"] == "end":
+        draw_end()
+
+    else:
+        draw_level(game["level"])
+        draw_hud()
+
+        if game["state"] == "victory":
+            draw_victory()
 
 
-pyxel.init(COLONNES * BLOC, LIGNES * BLOC + HUD, title="Pyxel Push")
+def draw_level(n):
+    for x, y in n["walls"]:
+        pyxel.rect((x * TILE), (y * TILE), TILE, TILE, GREY)
+
+    for x, y in n["targets"]:
+        pyxel.rect(((x * TILE) + 5), ((y * TILE) + 5), 6, 6, YELLOW)
+
+    for x, y in n["boxes"]:
+        if (x, y) in n["targets"]:
+            pyxel.rect(((x * TILE) + 2), ((y * TILE) + 2), 12, 12, GREEN)
+        else:
+            pyxel.rect(((x * TILE) + 2), ((y * TILE) + 2), 12, 12, BROWN)
+
+    x, y = n["player"]
+    pyxel.circ(((x * TILE) + 8), ((y * TILE) + 8), 6, BLUE)
+
+
+def draw_hud():
+    y = (LINES * TILE) + 4
+    level_number = game["index"] + 1
+    count = game["level"]["count"]
+
+    pyxel.text(2, y, f"Niveau : {level_number}/{len(FILES)} | Coups : {count}", WHITE)
+    pyxel.text(2, y + 10, "<- -> | (R)eset | Echap", WHITE)
+
+
+def draw_victory():
+    pyxel.rect(0, 0, (COLUMNS * TILE), (LINES * TILE), BLACK)
+    pyxel.text(48, 48, "NIVEAU REUSSI !", YELLOW)
+    pyxel.text(48, 64, "Espace : suivant", WHITE)
+
+
+def draw_end():
+    pyxel.text(32, 48, "BRAVO !", YELLOW)
+    pyxel.text(32, 64, "Tous les niveaux sont finis", WHITE)
+    pyxel.text(32, 80, "Echap pour quitter", GREY)
+
+
+pyxel.init(width=(COLUMNS * TILE), height=(LINES * TILE) + HUD, title="PyxelPush")
+start_level(0)
 pyxel.run(update, draw)
